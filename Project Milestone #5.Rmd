@@ -16,7 +16,7 @@ This project investigates the geographic and demographic distribution of a simul
 To answer this question, we use simulated morbidity datasets for California and Los Angeles County, which include case counts along with individual demographic and geographic details. We also incorporate 2023 population estimates from the California Department of Finance. These population estimates provide the denominators needed to calculate infection rates per 100,000 population, allowing us to make meaningful comparisons across groups of different sizes. By combining morbidity and population data, this project aims to identify key demographic and geographic differences in infection rates during the outbreak.
 
 <!-- The exemplar states its hypotheses explicitly after the research question, but our draft has a research question but no null/alternative
-hypotheses. Add 2–4 short lines here-->
+hypotheses. Add 2–4 short lines here--> - Jackie
 
 
 # 2. Methods
@@ -24,7 +24,8 @@ hypotheses. Add 2–4 short lines here-->
 ## 2.1 Data sources
 
 <!-- Milestone #6 asks for Source, Years and/or dates of data, for EACH data source.
-Fill the table below from the files / Check min/max from dt_diagnosis / Add a relevance phrase for each row, not just the file name. -->
+Fill the table below from the files / Check min/max from dt_diagnosis / Add a relevance phrase for each row, not just the file name. --> - Jackie
+
 
 | Data source | File | Years / dates |
 |-------------|------|---------------|
@@ -250,51 +251,13 @@ head(aggregated_df)
 
 Some observations had a population value of zero across multiple counties. Since population is used as the denominator when calculating infection rates, these observations cannot produce a valid rate. Therefore, observations with a population value of zero were excluded from the graphs and rate calculations only. The original dataset was retained without deleting these observations. There were 46 such strata, corresponding to 1,426 rows.
 
-This is an ecological analysis: infection rates were calculated for groups defined by county, age, sex, and race/ethnicity, not for individuals, so group-level rates cannot be interpreted as individual risk.
-
 # 3. Results
 
 <!-- "One print quality table as requested in scenario" and "One print quality plot or chart as requested in scenario". 
 Exemplar style : number everything consistently and refer to it in the text — Table 1, Chart 1, Chart 2 — with a table title above and a "Data Source: …" line below. The tables currently have column names only, no table title / caption / source line, and the graphs have titles but no Figure/Table numbers.
-Add: Figure 1 / Table 1 / Figure 2 … in order, and a 1–2 sentence factual summary under each one in Results (peak month, highest county/age/ race group, with the actual numbers — no interpretation here, that belongs in Discussion). -->
+Add: Figure 1 / Table 1 / Figure 2 … in order, and a 1–2 sentence factual summary under each one in Results (peak month, highest county/age/ race group, with the actual numbers — no interpretation here, that belongs in Discussion). --> -Ruby
 
-## 3.1 Monthly infection trend in California
-
-```{r, fig.height = 4}
-df_monthly <- selected_df %>%
-  filter(population > 0) %>%
-  group_by(diagnosis_month) %>%
-  summarize(total_infections = sum(new_infections, na.rm = TRUE),
-            .groups = "drop")
-
-df_monthly %>% kable(
-  col.names = c("Diagnosis Month", "Total Infections")) %>%
-  kable_styling(bootstrap_options = "striped",
-                full_width = FALSE,
-                position = "center")
-
-peak_month <- max(df_monthly$total_infections)
-
-ggplot(df_monthly,
-       aes(x = diagnosis_month, y = total_infections)) +
-  geom_col(
-    aes(fill = ifelse(total_infections == peak_month, "peak", "other")),
-           color = "white") +
-  scale_fill_manual(values = c("peak" = "midnightblue", "other" = "steelblue"),
-                    guide = "none") +
-  labs(title = "Monthly New Infection Cases",
-       subtitle = "California, 2023",
-       x = "Month",
-       y = "Number of New Infections",
-       caption = 
-      "Source: Simulated California infectious disease surveillance data") +
-  theme_minimal() +
-  theme(plot.title = element_text(hjust = 0.5, size = 12, face = "bold"),
-        plot.subtitle = element_text(hjust = 0.5, size = 11),
-        plot.caption = element_text(size = 8, hjust = 1))
-```
-
-## 3.2 Infection rate by county
+## 3.1 Infection rate by county
 
 ```{r, fig.width = 10, fig.height = 4}
 df_county <- aggregated_df %>%
@@ -324,7 +287,7 @@ ggplot(df_county,
         plot.caption = element_text(size = 8, hjust = 1))
 ```
 
-## 3.3 Infection rate by age group and sex
+## 3.2 Infection rate by age group and sex
 
 ```{r, fig.height = 4}
 df_age_sex <- aggregated_df %>%
@@ -366,7 +329,7 @@ ggplot(df_age_sex,
         plot.caption = element_text(size = 8, hjust = 1))
 ```
 
-## 3.4 Infection rate by race/ethnicity
+## 3.3 Infection rate by race/ethnicity
 
 ```{r, fig.height = 4}
 df_race <- aggregated_df %>%
@@ -417,7 +380,7 @@ ggplot(df_race,
 
 # 4. Discussion
 
-<!-- Word-count note: count ONLY this section before submitting. The text below must be under the 1,000-word maximum -->
+<!-- Word-count note: count ONLY this section before submitting. The text must be under the 1,000-word maximum -->
 
 The bar graph shows that monthly new infections increased steadily from May through September, reaching their peak in September before declining in October and November. This pattern suggests that the outbreak intensified throughout the summer months and began to subside in the fall.
 
@@ -437,9 +400,11 @@ Infection rates by age group and sex showed consistent demographic patterns. Mal
 
 Together, these findings demonstrate that the simulated outbreak was not evenly distributed across California's population. While the monthly trends show when infections were most prevalent, the county and demographic analyses identify which populations experienced the highest infection rates.
 
-<!-- from exemplar - Discussion currently has no Limitations / other-factors / next-steps paragraph, and the last "Relationships" block repeats the monthly, county and age/sex findings already stated above it — the exemplar does not repeat Results in Discussion. Add a short paragraph in this style: what else could explain the pattern (e.g. testing/reporting differences, population density, other demographic factors not in the data), that this is simulated data, that zero-population strata were excluded, and what further investigation would help. Keep it short so Discussion stays under 1,000 words. -->
+This is an ecological analysis: infection rates were calculated for groups defined by county, age, sex, and race/ethnicity, not for individuals, so group-level rates cannot be interpreted as individual risk.
 
-# Appendix A. Data dictionary and descriptive statistics
+<!-- from exemplar - Discussion currently has no Limitations / other factors / next-steps paragraph, and the last "Relationships" block repeats the monthly, county and age/sex findings already stated above it — the exemplar does not repeat Results in Discussion. Add a short paragraph in this style: what else could explain the pattern (e.g. testing/reporting differences, population density, other demographic factors not in the data), that this is simulated data, that zero-population strata were excluded, and what further investigation would help. Keep it short so Discussion stays under 1,000 words. --> --Jackie
+
+# Appendix A. Data dictionary and descriptive statistics -- Ruby
 
 1) Basic description provided for all variables
   - county: county names
@@ -514,7 +479,7 @@ data_dictionary %>% kable(
                 position = "center")
 ```
 
-3) Descriptive statistics (new infections, population)
+3) Descriptive statistics (new infections, population) -- Ruby
 
 ```{r, echo=FALSE}
 descriptive_stat <- selected_df %>%
@@ -539,15 +504,6 @@ descriptive_stat %>% kable(
                 full_width = FALSE,
                 position = "center")
 ```
-
-
-# References
-
-<!-- Our draft has NO References section. Add at least: PHW251 Project Data repository, Scenario 1; California Department of Finance 2023 population estimates; and any other source cited in the text. Use the same full-citation style as the exemplar. -->
-
-
-
-
 
 
 
