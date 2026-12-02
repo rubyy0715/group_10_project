@@ -1,0 +1,556 @@
+---
+title: 'Project Milestone #5'
+author: "Group 10: Ruby Yun, Jackie Zintel"
+output: html_document
+date: "2026-12-01"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+# 1. Problem Statement
+
+This project investigates the geographic and demographic distribution of a simulated infectious disease outbreak across California, utilizing data from Scenario 1: Infectious disease outbreak in California in the PHW251 Project Data repository. Specifically, our primary research question is: **How did infection rates during the outbreak vary by county, age, sex, and race/ethnicity across California?**
+
+To answer this question, we use simulated morbidity datasets for California and Los Angeles County, which include case counts along with individual demographic and geographic details. We also incorporate 2023 population estimates from the California Department of Finance. These population estimates provide the denominators needed to calculate infection rates per 100,000 population, allowing us to make meaningful comparisons across groups of different sizes. By combining morbidity and population data, this project aims to identify key demographic and geographic differences in infection rates during the outbreak.
+
+<!-- The exemplar states its hypotheses explicitly after the research question, but our draft has a research question but no null/alternative
+hypotheses. Add 2–4 short lines here-->
+
+
+# 2. Methods
+
+## 2.1 Data sources
+
+<!-- Milestone #6 asks for Source, Years and/or dates of data, for EACH data source.
+Fill the table below from the files / Check min/max from dt_diagnosis / Add a relevance phrase for each row, not just the file name. -->
+
+| Data source | File | Years / dates |
+|-------------|------|---------------|
+| Simulated morbidity, California | `sim_novelid_CA.csv` | <!--TO FILL: diagnosis dates--> |
+| Simulated morbidity, Los Angeles County | `sim_novelid_LACounty.csv` | <!--TO FILL: diagnosis dates--> |
+| Population estimates, California Department of Finance | `ca_pop_2023.csv` | 2023 |
+
+```{r, include=FALSE}
+library(tidyverse)
+library(janitor)
+library(gt)
+library(knitr)
+library(kableExtra)
+
+#import datasets
+ca_pop <- read.csv("../phw251_projectdata/scenario_1/ca_pop_2023.csv")
+sim_ca <- read.csv("../phw251_projectdata/scenario_1/sim_novelid_CA.csv")
+sim_la <- read.csv("../phw251_projectdata/scenario_1/sim_novelid_LACounty.csv")
+
+#clean the column names
+ca_pop <- ca_pop %>%
+  clean_names()
+
+sim_ca <- sim_ca %>%
+  clean_names()
+
+sim_la <- sim_la %>%
+  clean_names()
+```
+
+
+## 2.2 Variables and data types
+
+```{r, include=FALSE}
+# Identify all the variables in each dataset
+sapply(ca_pop, class)
+sapply(sim_ca, class)
+sapply(sim_la, class)
+```
+
+1) We chose the following variables: county, age_cat, sex, race_ethnicity, new_infections, population, dt_diagnosis
+
+2) Desired data types for analysis:
+  
+  - county, age category, sex, race/ethnicity, dt_diagnosis: character/categorical
+  
+  - population and new infections: integer/numeric
+
+## 2.3 Cleaning and creating new variables
+
+### 2.3.1 Convert variables
+
+- Rename columns
+
+```{r rename columns, include=FALSE}
+ca_pop <- ca_pop %>% rename(race_ethnicity = race7)
+
+sim_la <- sim_la %>% rename(new_infections = dx_new,
+                            race_ethnicity = race_eth,
+                            age_cat = age_category)
+
+sim_la <- sim_la %>%
+  rename(
+    cumulative_infected = infected_cumulative,
+    new_unrecovered = unrecovered_new,
+    cumulative_unrecovered = unrecovered_cumulative,
+    new_severe = severe_new, 
+    cumulative_severe = severe_cumulative) %>%
+  mutate(county = "Los Angeles")
+```
+
+- Race/ethnicity
+
+```{r convert race/ethnicity, include=FALSE}
+sim_ca <- sim_ca %>% mutate(
+  race_ethnicity = case_when(
+    race_ethnicity == 1 ~ "White NH",
+    race_ethnicity == 2 ~ "Black NH",
+    race_ethnicity == 3 ~ "AIAN NH",
+    race_ethnicity == 4 ~ "Asian NH",
+    race_ethnicity == 5 ~ "NHPI NH",
+    race_ethnicity == 6 ~ "MR NH",
+    race_ethnicity == 7 ~ "Hispanic"))
+
+sim_la <- sim_la %>%
+  mutate(
+    race_ethnicity = case_when(
+      race_ethnicity == "White, Non-Hispanic" ~ "White NH",
+      race_ethnicity == "Black, Non-Hispanic" ~ "Black NH",
+      race_ethnicity == "American Indian or Alaska Native, Non-Hispanic" ~ "AIAN NH",
+      race_ethnicity == "Asian, Non-Hispanic" ~ "Asian NH",
+      race_ethnicity == "Native Hawaiian or Pacific Islander, Non-Hispanic" ~ "NHPI NH",
+      race_ethnicity == "Multiracial (two or more of above races), Non-Hispanic" ~ "MR NH",
+      race_ethnicity == "Hispanic (any race)" ~ "Hispanic",
+      TRUE ~ race_ethnicity))
+
+ca_pop <- ca_pop %>%
+  mutate(
+    race_ethnicity = recode(
+      race_ethnicity,
+      "WhiteTE NH" = "White NH"))
+```
+
+- County names
+
+```{r convert county names, include=FALSE}
+sim_ca$county <- str_remove(sim_ca$county, " County$")
+```
+
+### 2.3.2 Recategorize age groups
+
+```{r recategorize age groups, include=FALSE}
+ca_pop <- ca_pop %>%
+  mutate(age_cat = case_when(
+    age_cat %in% c("0-4", "5-11", "12-17") ~ "0-17",
+    .default = age_cat))
+```
+
+### 2.3.3 Standardize dates
+
+```{r standarize date variables, include=FALSE}
+library(lubridate)
+
+# Convert sim_ca date (YYYY-MM-DD)
+sim_ca <- sim_ca %>%
+  mutate(dt_diagnosis = ymd(dt_diagnosis))
+
+# Convert sim_la date (DDMMMYYYY)
+sim_la <- sim_la %>%
+  mutate(dt_dx = dmy(dt_dx))
+
+sim_la <- sim_la %>%
+  rename(dt_diagnosis = dt_dx)
+```
+
+### 2.3.4 Merge the datasets
+
+1) Combine sim_ca and sim_la in one dataset
+
+```{r combine infection databases, include=FALSE}
+sim_combined <- bind_rows(sim_ca, sim_la)
+```
+
+2) Join population dataset
+
+```{r join population dataset, include=FALSE}
+# summarize ca_pop dataset before merging
+ca_pop_clean <- ca_pop %>%
+  group_by(county, age_cat, sex, race_ethnicity) %>%
+  summarise(population = sum(pop, na.rm = TRUE), .groups = "drop")
+
+# combine all datasets into one dataset
+combined_df <- sim_combined %>%
+  left_join(ca_pop_clean, by = c("county", "age_cat", "sex", "race_ethnicity"),
+    relationship = "many-to-one")
+
+str(combined_df)
+```
+
+## 2.4 Analytic methods
+
+There are extra variables that we don't need in order to answer our research question. We simplified it to only include relevant information:
+
+1) Select relevant information
+
+```{r, include=FALSE}
+selected_df <- combined_df %>%
+  select(county, age_cat, sex, race_ethnicity,
+    dt_diagnosis, new_infections, population)
+
+str(selected_df)
+```
+
+2) Check missing values
+
+```{r}
+# check missing values
+colSums(is.na(selected_df))
+
+# check invalid values
+sum(selected_df$new_infections < 0, na.rm = TRUE)
+sum(selected_df$population <= 0, na.rm = TRUE)
+
+# count unique strata with invalid population values (<= 0)
+selected_df %>%
+  filter(population <= 0) %>%
+  distinct(county, age_cat, sex, race_ethnicity, population) %>%
+  nrow()
+```
+
+There were no missing values in `selected_df`.
+There were 1,426 rows with population = 0, corresponding to 46 unique county / age / sex / race-ethnicity strata.
+
+3) Create new variables
+
+- Create a month variable to examine monthly infection trends
+
+```{r, results='hide'}
+selected_df <- selected_df %>%
+  mutate(diagnosis_month = month(dt_diagnosis, label = TRUE, abbr = TRUE)) %>%
+  select(-dt_diagnosis)
+
+head(selected_df)
+```
+
+- Calculate infection rates
+
+```{r, results='hide'}
+aggregated_df <- selected_df %>%
+  group_by(county, age_cat, sex, race_ethnicity) %>%
+  summarize(
+    total_infections = sum(new_infections, na.rm = TRUE),
+    population = first(population),
+    .groups = "drop") %>%
+  mutate(
+    infection_rate = if_else(
+      population > 0,
+      round(total_infections / population * 100000, 1),
+      NA_real_))
+
+head(aggregated_df)
+```
+
+Some observations had a population value of zero across multiple counties. Since population is used as the denominator when calculating infection rates, these observations cannot produce a valid rate. Therefore, observations with a population value of zero were excluded from the graphs and rate calculations only. The original dataset was retained without deleting these observations. There were 46 such strata, corresponding to 1,426 rows.
+
+This is an ecological analysis: infection rates were calculated for groups defined by county, age, sex, and race/ethnicity, not for individuals, so group-level rates cannot be interpreted as individual risk.
+
+# 3. Results
+
+<!-- "One print quality table as requested in scenario" and "One print quality plot or chart as requested in scenario". 
+Exemplar style : number everything consistently and refer to it in the text — Table 1, Chart 1, Chart 2 — with a table title above and a "Data Source: …" line below. The tables currently have column names only, no table title / caption / source line, and the graphs have titles but no Figure/Table numbers.
+Add: Figure 1 / Table 1 / Figure 2 … in order, and a 1–2 sentence factual summary under each one in Results (peak month, highest county/age/ race group, with the actual numbers — no interpretation here, that belongs in Discussion). -->
+
+## 3.1 Monthly infection trend in California
+
+```{r, fig.height = 4}
+df_monthly <- selected_df %>%
+  filter(population > 0) %>%
+  group_by(diagnosis_month) %>%
+  summarize(total_infections = sum(new_infections, na.rm = TRUE),
+            .groups = "drop")
+
+df_monthly %>% kable(
+  col.names = c("Diagnosis Month", "Total Infections")) %>%
+  kable_styling(bootstrap_options = "striped",
+                full_width = FALSE,
+                position = "center")
+
+peak_month <- max(df_monthly$total_infections)
+
+ggplot(df_monthly,
+       aes(x = diagnosis_month, y = total_infections)) +
+  geom_col(
+    aes(fill = ifelse(total_infections == peak_month, "peak", "other")),
+           color = "white") +
+  scale_fill_manual(values = c("peak" = "midnightblue", "other" = "steelblue"),
+                    guide = "none") +
+  labs(title = "Monthly New Infection Cases",
+       subtitle = "California, 2023",
+       x = "Month",
+       y = "Number of New Infections",
+       caption = 
+      "Source: Simulated California infectious disease surveillance data") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, size = 12, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5, size = 11),
+        plot.caption = element_text(size = 8, hjust = 1))
+```
+
+## 3.2 Infection rate by county
+
+```{r, fig.width = 10, fig.height = 4}
+df_county <- aggregated_df %>%
+  filter(population > 0) %>%
+  group_by(county) %>%
+  summarize(total_infections = sum(total_infections),
+            population = sum(population),
+            .groups = "drop") %>%
+  mutate(
+    infection_rate = round
+    (total_infections/population * 100000, 1)
+         )
+
+ggplot(df_county,
+       aes(x = reorder(county, infection_rate), y = infection_rate)) +
+  geom_col(fill = "steelblue", color = "white") +
+  labs(title = "Infection rate by County",
+       subtitle = "California, 2023",
+       x = "County",
+       y = "Infections per 100,000 Population",
+       caption = 
+      "Source: Simulated California infectious disease surveillance data") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1),
+        plot.title = element_text(hjust = 0.5, size = 12, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5, size = 11),
+        plot.caption = element_text(size = 8, hjust = 1))
+```
+
+## 3.3 Infection rate by age group and sex
+
+```{r, fig.height = 4}
+df_age_sex <- aggregated_df %>%
+  filter(population > 0) %>%
+  group_by(age_cat, sex) %>%
+  summarize(total_infections = sum(total_infections),
+            population = sum(population),
+            .groups = "drop") %>%
+  mutate(
+    infection_rate = round(total_infections/population * 100000, 1),
+    sex = str_to_title(sex)
+         )
+
+df_age_sex %>%  kable(
+  col.names = c("Age Category", "Total Infections", "Sex",
+                "Population", "Infection Rate")) %>%
+  kable_styling(bootstrap_options = "striped",
+                full_width = FALSE,
+                position = "center")
+
+ggplot(df_age_sex,
+       aes(x = reorder(age_cat, infection_rate),
+           y = infection_rate,
+           fill = sex)) +
+  geom_col(position = "dodge") +
+  scale_fill_brewer(palette = "Pastel1",
+                    labels = c("Female", "Male")) +
+  labs(
+    title = "Infection Rate by Age Group and Sex",
+    subtitle = "California, 2023",
+    x = "Age Group",
+    y = "Infections per 100,000 Populations",
+    caption = 
+    "Source: Simulated California infectious disease surveillance data"
+  ) +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, size = 12, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5, size = 11),
+        plot.caption = element_text(size = 8, hjust = 1))
+```
+
+## 3.4 Infection rate by race/ethnicity
+
+```{r, fig.height = 4}
+df_race <- aggregated_df %>%
+  filter(population > 0) %>%
+  group_by(race_ethnicity) %>%
+  summarize(
+    total_infections = sum(total_infections),
+    population = sum(population),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    infection_rate = round(total_infections / population * 100000, 1),
+    race_ethnicity = case_when(
+      race_ethnicity == "White NH" ~ "White",
+      race_ethnicity == "Black NH" ~ "Black",
+      race_ethnicity == "AIAN NH" ~ "American Indian or Alaska Native",
+      race_ethnicity == "Asian NH" ~ "Asian",
+      race_ethnicity == "NHPI NH" ~ "Native Hawaiian or Pacific Islander",
+      race_ethnicity == "MR NH" ~ "Multiracial",
+      race_ethnicity == "Hispanic" ~ "Hispanic")
+  )
+
+df_race %>% kable(
+  col.names = c("Race/Ethnicity", "Total Infections",
+                "Population", "Infection Rate")) %>%
+  kable_styling(bootstrap_options = "striped",
+                full_width = FALSE,
+                position = "center")
+
+ggplot(df_race,
+       aes(x = reorder(race_ethnicity, infection_rate),
+           y = infection_rate)) +
+  geom_col(fill = "steelblue", color = "white") +
+  labs(
+    title = "Infection Rate by Race/Ethnicity",
+    subtitle = "California, 2023",
+    x = "Race/Ethnicity",
+    y = "Infections per 100,000 Population",
+    caption = 
+   "Source: Simulated California infectious disease surveillance data"
+  ) +
+  coord_flip() +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, size = 12, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5, size = 11),
+        plot.caption = element_text(size = 8, hjust = 1))
+```
+
+# 4. Discussion
+
+<!-- Word-count note: count ONLY this section before submitting. The text below must be under the 1,000-word maximum -->
+
+The bar graph shows that monthly new infections increased steadily from May through September, reaching their peak in September before declining in October and November. This pattern suggests that the outbreak intensified throughout the summer months and began to subside in the fall.
+
+County-level infection rates revealed geographic differences in disease burden across Califronia. Imperial, Inyo, Kern, and Tulare counties had some of the highest infection rates per 100,000 residents. This highlights the importance of using population-adjusted infection rates rather than absolute case counts when comparing disease burden across counties, as counties with smaller populations may have relatively high infection rates despite having fewer total cases.
+
+The bar graph shows consistent demographic patterns in infection rates. Males experienced slightly higher infection rates than females across age categories. Additionally, infection rates increased progressively with age, with older age groups generally experiencing higher rates than younger groups. This suggests that older populations experienced a greater burden of infection during the simulated outbreak, regardless of sex.
+
+The bar graph shows differences in infection rates across racial and ethnic groups in California. American Indian or Alaska Native populations had the highest infection rates, followed by White and Black populations, while multiracial populations had the lowest rates. These findings highlight differences in disease burden across racial and ethnic groups.
+
+The four tables and graphs illustrate how the simulated infectious disease outbreak varied over time, geographically, and across demographic groups in California.
+
+Monthly new infections increased steadily from May through September, reaching their peak in September before declining in October and November. This pattern suggests that the outbreak intensified throughout the summer months before beginning to subside in the fall.
+
+County-level infection rates revealed geographic differences in disease burden. Imperial, Inyo, Kern, and Tulare counties had some of the highest infection rates per 100,000 residents. These counties generally have smaller populations than California's largest metropolitan counties, highlighting the importance of using population-adjusted infection rates rather than absolute case counts when comparing disease burden across geographic areas.
+
+Infection rates by age group and sex showed consistent demographic patterns. Males experienced slightly higher infection rates than females across every age category. Additionally, infection rates increased progressively with age, with each successive age group experiencing a higher rate than the preceding group. This suggests that older populations experienced a greater burden of infection during the simulated outbreak, regardless of sex.
+
+Together, these findings demonstrate that the simulated outbreak was not evenly distributed across California's population. While the monthly trends show when infections were most prevalent, the county and demographic analyses identify which populations experienced the highest infection rates.
+
+<!-- from exemplar - Discussion currently has no Limitations / other-factors / next-steps paragraph, and the last "Relationships" block repeats the monthly, county and age/sex findings already stated above it — the exemplar does not repeat Results in Discussion. Add a short paragraph in this style: what else could explain the pattern (e.g. testing/reporting differences, population density, other demographic factors not in the data), that this is simulated data, that zero-population strata were excluded, and what further investigation would help. Keep it short so Discussion stays under 1,000 words. -->
+
+# Appendix A. Data dictionary and descriptive statistics
+
+1) Basic description provided for all variables
+  - county: county names
+  - age_cat: age category
+    "0-17"
+    "18-49"
+    "50-64"
+    "65+"  
+  - sex: male/female
+  - race_ethnicity: race/ethnicity categorization as defined by CA Dept of Finance 
+    "White NH" = "White, Non-Hispanic"
+    "Black NH" = "Black, Non-Hispanic"
+    "AIAN NH" = "American Indian or Alaska Native, Non-Hispanic"
+    "Asian NH" = "Asian, Non-Hispanic"
+    "NHPI NH" = "Native Hawaiian or Pacific Islander, Non-Hispanic"
+    "MR NH" = "Multiracial (two or more of above races), Non-Hispanic"
+    "Hispanic" = "Hispanic (any race)"
+  - new_infections: number of newly diagnosed individuals
+  - population: CA Dept of Finance estimated all ages population for year 2023
+  - diagnosis_month: the month when infections were diagnosed
+
+2) Demographic information (county, age category, sex, race/ethnicity)
+
+```{r, include=FALSE}
+str(selected_df)
+```
+
+```{r, echo=FALSE}
+data_dictionary <- tibble(
+  Variable_Name = c(
+    "county",
+    "age_cat",
+    "sex",
+    "race_ethnicity",
+    "new_infections",
+    "population",
+    "diagnosis_month"
+  ),
+  Data_Type = c(
+    "Character",
+    "Character",
+    "Character",
+    "Character",
+    "Integer",
+    "Integer",
+    "Ordered factor"
+  ),
+  Description = c(
+    "California county where infections were reported",
+    "Age category of the population",
+    "Sex of the population",
+    "Race and ethnicity classification",
+    "Number of new infection cases",
+    "Population size for each demographic group",
+    "Month when infections were diagnosed"
+  ),
+  Constraints = c(
+    "Valid California county name",
+    "Standardized age categories",
+    "Female or Male",
+    "Standardized race/ethnicity categories",
+    "Non-negative integer",
+    "Positive integer",
+    "May through December in chronological order"
+  )
+)
+
+data_dictionary %>% kable(
+  col.names = c("Variable Name", "Data Type", "Description", "Constraints")) %>%
+  kable_styling(bootstrap_options = "striped",
+                full_width = FALSE,
+                position = "center")
+```
+
+3) Descriptive statistics (new infections, population)
+
+```{r, echo=FALSE}
+descriptive_stat <- selected_df %>%
+  summarize(
+    number_of_counties = n_distinct(county),
+    number_of_age_categories = n_distinct(age_cat),
+    number_of_race_ethnicity_categories = n_distinct(race_ethnicity),
+    mean_infections = mean(new_infections, na.rm = TRUE),
+    median_infections = median(new_infections, na.rm = TRUE),
+    max_infections = max(new_infections, na.rm = TRUE),
+    mean_population = mean(population, na.rm = TRUE),
+    median_population = median(population, na.rm = TRUE)
+  ) %>%
+  pivot_longer(cols = everything(),
+               names_to = "statistics",
+               values_to = "value") %>%
+  mutate(value = round(value, 1))
+
+descriptive_stat %>% kable(
+  col.names = c("Statistics", "Value")) %>%
+  kable_styling(bootstrap_options = "striped",
+                full_width = FALSE,
+                position = "center")
+```
+
+
+# References
+
+<!-- Our draft has NO References section. Add at least: PHW251 Project Data repository, Scenario 1; California Department of Finance 2023 population estimates; and any other source cited in the text. Use the same full-citation style as the exemplar. -->
+
+
+
+
+
+
+
+
+
+
