@@ -2,11 +2,16 @@
 title: 'Project Milestone #5'
 author: "Group 10: Ruby Yun, Jackie Zintel"
 output: html_document
-date: "2026-12-01"
+date: "2026-12-03"
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+library(tidyverse)
+library(janitor)
+library(gt)
+library(knitr)
+library(kableExtra)
 ```
 
 # 1. Problem Statement
@@ -27,10 +32,6 @@ The findings from this analysis will help identify geographic areas and demograp
 
 ## 2.1 Data sources
 
-<!-- Milestone #6 asks for Source, Years and/or dates of data, for EACH data source.
-Fill the table below from the files / Check min/max from dt_diagnosis / Add a relevance phrase for each row, not just the file name. --> - Jackie
-
-
 | Data source | File | Years / dates | Description. |
 |-------------|------|---------------|--------------|
 | Simulated morbidity, California | `sim_novelid_CA.csv` | 05-29-2023 to 12-25-2023| Weekly data about cases and case severity by demographic and geographic categories categories for California counties 
@@ -38,11 +39,6 @@ Fill the table below from the files / Check min/max from dt_diagnosis / Add a re
 | Population estimates, California Department of Finance | `ca_pop_2023.csv` | 2023 | Population estimates data by demographic category and county for 2023.  
 
 ```{r, include=FALSE}
-library(tidyverse)
-library(janitor)
-library(gt)
-library(knitr)
-library(kableExtra)
 
 #import datasets
 ca_pop <- read.csv("../phw251_projectdata/scenario_1/ca_pop_2023.csv")
@@ -50,16 +46,10 @@ sim_ca <- read.csv("../phw251_projectdata/scenario_1/sim_novelid_CA.csv")
 sim_la <- read.csv("../phw251_projectdata/scenario_1/sim_novelid_LACounty.csv")
 
 #clean the column names
-ca_pop <- ca_pop %>%
-  clean_names()
-
-sim_ca <- sim_ca %>%
-  clean_names()
-
-sim_la <- sim_la %>%
-  clean_names()
+ca_pop <- ca_pop %>% clean_names()
+sim_ca <- sim_ca %>% clean_names()
+sim_la <- sim_la %>% clean_names()
 ```
-
 
 ## 2.2 Variables and data types
 
@@ -70,19 +60,11 @@ sapply(sim_ca, class)
 sapply(sim_la, class)
 ```
 
-1) We chose the following variables: county, age_cat, sex, race_ethnicity, new_infections, population, dt_diagnosis
-
-2) Desired data types for analysis:
-  
-  - county, age category, sex, race/ethnicity, dt_diagnosis: character/categorical
-  
-  - population and new infections: integer/numeric
+We selected seven variables for analysis: county, age_cat, sex, race_ethnicity, new_infections, population, and dt_diagnosis. County, age category, sex, race/ethnicity, and dt_diagnosis were treated as categorical variables, and population and new infections as numeric variables.
 
 ## 2.3 Cleaning and creating new variables
 
-### 2.3.1 Convert variables
-
-- Rename columns
+We renamed variables to a common set across datasets and recoded race/ethnicity into seven common categories. We removed “ County” from county names, combined ages 0–4, 5–11, and 12–17 into a single 0–17 group, and converted diagnosis dates to a common date format. We then combined the California and Los Angeles morbidity datasets into one dataset and joined the 2023 population estimates to this dataset by county, age category, sex, and race/ethnicity.
 
 ```{r rename columns, include=FALSE}
 ca_pop <- ca_pop %>% rename(race_ethnicity = race7)
@@ -100,8 +82,6 @@ sim_la <- sim_la %>%
     cumulative_severe = severe_cumulative) %>%
   mutate(county = "Los Angeles")
 ```
-
-- Race/ethnicity
 
 ```{r convert race/ethnicity, include=FALSE}
 sim_ca <- sim_ca %>% mutate(
@@ -127,19 +107,14 @@ sim_la <- sim_la %>%
       TRUE ~ race_ethnicity))
 
 ca_pop <- ca_pop %>%
-  mutate(
-    race_ethnicity = recode(
-      race_ethnicity,
-      "WhiteTE NH" = "White NH"))
+  mutate(race_ethnicity = recode(
+    race_ethnicity,
+    "WhiteTE NH" = "White NH"))
 ```
-
-- County names
 
 ```{r convert county names, include=FALSE}
 sim_ca$county <- str_remove(sim_ca$county, " County$")
 ```
-
-### 2.3.2 Recategorize age groups
 
 ```{r recategorize age groups, include=FALSE}
 ca_pop <- ca_pop %>%
@@ -147,8 +122,6 @@ ca_pop <- ca_pop %>%
     age_cat %in% c("0-4", "5-11", "12-17") ~ "0-17",
     .default = age_cat))
 ```
-
-### 2.3.3 Standardize dates
 
 ```{r standarize date variables, include=FALSE}
 library(lubridate)
@@ -165,15 +138,9 @@ sim_la <- sim_la %>%
   rename(dt_diagnosis = dt_dx)
 ```
 
-### 2.3.4 Merge the datasets
-
-1) Combine sim_ca and sim_la in one dataset
-
 ```{r combine infection databases, include=FALSE}
 sim_combined <- bind_rows(sim_ca, sim_la)
 ```
-
-2) Join population dataset
 
 ```{r join population dataset, include=FALSE}
 # summarize ca_pop dataset before merging
@@ -191,11 +158,9 @@ str(combined_df)
 
 ## 2.4 Analytic methods
 
-There are extra variables that we don't need in order to answer our research question. We simplified it to only include relevant information:
+We selected seven variables for analysis: county, age_cat, sex, race_ethnicity, new_infections, population, and dt_diagnosis. There were no missing values, no negative values for new infections, and 1,426 rows with a population of 0, corresponding to 46 unique strata. We created a diagnosis month variable from dt_diagnosis, grouped the data by county, age category, sex, and race/ethnicity, and calculated the infection rate as total infections divided by population, multiplied by 100,000. Groups with a population of 0 were assigned a missing rate and excluded from the graphs and rate calculations. This is an ecological analysis: infection rates were calculated for groups, not for individuals, so group-level rates cannot be interpreted as individual risk.
 
-1) Select relevant information
-
-```{r, include=FALSE}
+```{r select relevant information, include=FALSE}
 selected_df <- combined_df %>%
   select(county, age_cat, sex, race_ethnicity,
     dt_diagnosis, new_infections, population)
@@ -203,9 +168,7 @@ selected_df <- combined_df %>%
 str(selected_df)
 ```
 
-2) Check missing values
-
-```{r}
+```{r check missing values, include=FALSE}
 # check missing values
 colSums(is.na(selected_df))
 
@@ -220,14 +183,7 @@ selected_df %>%
   nrow()
 ```
 
-There were no missing values in `selected_df`.
-There were 1,426 rows with population = 0, corresponding to 46 unique county / age / sex / race-ethnicity strata.
-
-3) Create new variables
-
-- Create a month variable to examine monthly infection trends
-
-```{r, results='hide'}
+```{r create a month variable, include=FALSE}
 selected_df <- selected_df %>%
   mutate(diagnosis_month = month(dt_diagnosis, label = TRUE, abbr = TRUE)) %>%
   select(-dt_diagnosis)
@@ -235,9 +191,7 @@ selected_df <- selected_df %>%
 head(selected_df)
 ```
 
-- Calculate infection rates
-
-```{r, results='hide'}
+```{r calculate infection rates, include=FALSE}
 aggregated_df <- selected_df %>%
   group_by(county, age_cat, sex, race_ethnicity) %>%
   summarize(
@@ -252,8 +206,6 @@ aggregated_df <- selected_df %>%
 
 head(aggregated_df)
 ```
-
-Some observations had a population value of zero across multiple counties. Since population is used as the denominator when calculating infection rates, these observations cannot produce a valid rate. Therefore, observations with a population value of zero were excluded from the graphs and rate calculations only. The original dataset was retained without deleting these observations. There were 46 such strata, corresponding to 1,426 rows.
 
 # 3. Results
 
@@ -384,7 +336,7 @@ ggplot(df_race,
 
 # 4. Discussion
 
-<!-- Word-count note: count ONLY this section before submitting. The text must be under the 1,000-word maximum -->
+<!-- Word-count note: a total of 1,000-word maximum -->
 
 The bar graph shows that monthly new infections increased steadily from May through September, reaching their peak in September before declining in October and November. This pattern suggests that the outbreak intensified throughout the summer months and began to subside in the fall.
 
@@ -406,63 +358,33 @@ Together, these findings demonstrate that the simulated outbreak was not evenly 
 
 This is an ecological analysis: infection rates were calculated for groups defined by county, age, sex, and race/ethnicity, not for individuals, so group-level rates cannot be interpreted as individual risk.
 
-<!-- from exemplar - Discussion currently has no Limitations / other factors / next-steps paragraph, and the last "Relationships" block repeats the monthly, county and age/sex findings already stated above it — the exemplar does not repeat Results in Discussion. Add a short paragraph in this style: what else could explain the pattern (e.g. testing/reporting differences, population density, other demographic factors not in the data), that this is simulated data, that zero-population strata were excluded, and what further investigation would help. Keep it short so Discussion stays under 1,000 words. --> --Jackie
+<!-- from exemplar - Discussion currently has no Limitations / other factors / next-steps paragraph, and the last "Relationships" block repeats the monthly, county and age/sex findings already stated above it — the exemplar does not repeat Results in Discussion. Add a short paragraph in this style: what else could explain the pattern (e.g. testing/reporting differences, population density, other demographic factors not in the data), that this is simulated data, that zero-population strata were excluded, and what further investigation would help. --> --Jackie
 
 # Appendix A. Data dictionary and descriptive statistics -- Ruby
 
-1) Basic description provided for all variables
-  - county: county names
-  - age_cat: age category
-    "0-17"
-    "18-49"
-    "50-64"
-    "65+"  
-  - sex: male/female
-  - race_ethnicity: race/ethnicity categorization as defined by CA Dept of Finance 
-    "White NH" = "White, Non-Hispanic"
-    "Black NH" = "Black, Non-Hispanic"
-    "AIAN NH" = "American Indian or Alaska Native, Non-Hispanic"
-    "Asian NH" = "Asian, Non-Hispanic"
-    "NHPI NH" = "Native Hawaiian or Pacific Islander, Non-Hispanic"
-    "MR NH" = "Multiracial (two or more of above races), Non-Hispanic"
-    "Hispanic" = "Hispanic (any race)"
-  - new_infections: number of newly diagnosed individuals
-  - population: CA Dept of Finance estimated all ages population for year 2023
-  - diagnosis_month: the month when infections were diagnosed
-
-2) Demographic information (county, age category, sex, race/ethnicity)
-
-```{r, include=FALSE}
-str(selected_df)
-```
+1) Demographic information (county, age category, sex, race/ethnicity)
 
 ```{r, echo=FALSE}
 data_dictionary <- tibble(
   Variable_Name = c(
-    "county",
-    "age_cat",
-    "sex",
-    "race_ethnicity",
-    "new_infections",
-    "population",
+    "county", "age_cat",
+    "sex", "race_ethnicity",
+    "new_infections", "population",
     "diagnosis_month"
   ),
   Data_Type = c(
-    "Character",
-    "Character",
-    "Character",
-    "Character",
-    "Integer",
-    "Integer",
+    "Character", "Character", "Character",
+    "Character", "Integer", "Integer",
     "Ordered factor"
   ),
   Description = c(
     "California county where infections were reported",
-    "Age category of the population",
-    "Sex of the population",
-    "Race and ethnicity classification",
+    "Age category of the population (0-17, 18-49, 50-64, 65+)",
+    "Sex of the population (Female or Male)",
+    "Race and ethnicity classification as defined by the CA Dept of Finance",
     "Number of new infection cases",
-    "Population size for each demographic group",
+    "Population size for each demographic group
+    (CA Dept of Finance 2023 population estimates, all ages)",
     "Month when infections were diagnosed"
   ),
   Constraints = c(
@@ -472,18 +394,19 @@ data_dictionary <- tibble(
     "Standardized race/ethnicity categories",
     "Non-negative integer",
     "Positive integer",
-    "May through December in chronological order"
-  )
+    "May through December in chronological order")
 )
 
 data_dictionary %>% kable(
-  col.names = c("Variable Name", "Data Type", "Description", "Constraints")) %>%
+  caption = "Table A1. Data dictionary",
+  col.names = c("Variable Name", "Data Type",
+                "Description", "Constraints")) %>%
   kable_styling(bootstrap_options = "striped",
                 full_width = FALSE,
                 position = "center")
 ```
 
-3) Descriptive statistics (new infections, population) -- Ruby
+2) Descriptive statistics (new infections, population)
 
 ```{r, echo=FALSE}
 descriptive_stat <- selected_df %>%
@@ -495,15 +418,17 @@ descriptive_stat <- selected_df %>%
     median_infections = median(new_infections, na.rm = TRUE),
     max_infections = max(new_infections, na.rm = TRUE),
     mean_population = mean(population, na.rm = TRUE),
-    median_population = median(population, na.rm = TRUE)
+    median_population = median(population, na.rm = TRUE),
+    max_population = max(population, na.rm = TRUE)
   ) %>%
   pivot_longer(cols = everything(),
-               names_to = "statistics",
+               names_to = "Variables and Statistics",
                values_to = "value") %>%
-  mutate(value = round(value, 1))
+  mutate(value = round(value, 0))
 
 descriptive_stat %>% kable(
-  col.names = c("Statistics", "Value")) %>%
+  caption = "Table A2. Descriptive statistics",
+  col.names = c("Variables and Statistics", "Value")) %>%
   kable_styling(bootstrap_options = "striped",
                 full_width = FALSE,
                 position = "center")
