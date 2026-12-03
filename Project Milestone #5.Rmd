@@ -11,13 +11,17 @@ knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
 
 # 1. Problem Statement
 
-This project investigates the geographic and demographic distribution of a simulated infectious disease outbreak across California, utilizing data from Scenario 1: Infectious disease outbreak in California in the PHW251 Project Data repository. Specifically, our primary research question is: **How did infection rates during the outbreak vary by county, age, sex, and race/ethnicity across California?**
+Infectious disease outbreaks pose a significant threat to public health, making it essential for epidemiologists to closely monitor disease transmission and identify populations at increased risk of infection. Understanding how a novel infectious respiratory disease spreads across geographic and demographic populations in California is critical for informing targeted public health interventions and ensuring the equitable allocation of resources.
 
-To answer this question, we use simulated morbidity datasets for California and Los Angeles County, which include case counts along with individual demographic and geographic details. We also incorporate 2023 population estimates from the California Department of Finance. These population estimates provide the denominators needed to calculate infection rates per 100,000 population, allowing us to make meaningful comparisons across groups of different sizes. By combining morbidity and population data, this project aims to identify key demographic and geographic differences in infection rates during the outbreak.
+Using simulated data containing infection and population data, this study aims to characterize the course of the outbreak and examine differences in infection rates across California counties and demographic groups. Specifically, we will calculate infection rates per 100,000 population to account for differences in population size and facilitate comparisons across groups.
 
-<!-- The exemplar states its hypotheses explicitly after the research question, but our draft has a research question but no null/alternative
-hypotheses. Add 2–4 short lines here--> - Jackie
+Research Question: How did infection rates during the outbreak vary by county, age, sex, and race/ethnicity across California?
 
+Null Hypothesis (H₀): Infection rates during the outbreak do not differ by county, age, sex, or race/ethnicity across California.
+
+Alternative Hypothesis (Hₐ): Infection rates during the outbreak differ across at least one geographic or demographic category (county, age, sex, or race/ethnicity).
+
+The findings from this analysis will help identify geographic areas and demographic populations experiencing a disproportionate burden of infection and inform recommendations for the California Department of Public Health regarding disease surveillance, targeted prevention strategies, and resource allocation.
 
 # 2. Methods
 
@@ -27,11 +31,11 @@ hypotheses. Add 2–4 short lines here--> - Jackie
 Fill the table below from the files / Check min/max from dt_diagnosis / Add a relevance phrase for each row, not just the file name. --> - Jackie
 
 
-| Data source | File | Years / dates |
-|-------------|------|---------------|
-| Simulated morbidity, California | `sim_novelid_CA.csv` | <!--TO FILL: diagnosis dates--> |
-| Simulated morbidity, Los Angeles County | `sim_novelid_LACounty.csv` | <!--TO FILL: diagnosis dates--> |
-| Population estimates, California Department of Finance | `ca_pop_2023.csv` | 2023 |
+| Data source | File | Years / dates | Description. |
+|-------------|------|---------------|--------------|
+| Simulated morbidity, California | `sim_novelid_CA.csv` | 05-29-2023 to 12-25-2023| Weekly data about cases and case severity by demographic and geographic categories categories for California counties 
+| Simulated morbidity, Los Angeles County | `sim_novelid_LACounty.csv` | 05-29-2023 to 12-25-2023 | Population data by similar demographic and geographic categories for Los Angeles county. 
+| Population estimates, California Department of Finance | `ca_pop_2023.csv` | 2023 | Population estimates data by demographic category and county for 2023.  
 
 ```{r, include=FALSE}
 library(tidyverse)
