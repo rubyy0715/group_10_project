@@ -214,7 +214,7 @@ head(aggregated_df)
 
 Figure 1 shows infection rates by county, and Table 1 lists the top 5 counties. Rates were calculated per 100,000 population. The highest infection rate was in Imperial County (43,767.2), followed by Inyo County (26,885.9) and Kern County (24,193.1).
 
-```{r, fig.width = 12, fig.height = 4, echo=FALSE}
+```{r, fig.width = 12, fig.height = 5, echo=FALSE}
 df_county <- aggregated_df %>%
   filter(population > 0) %>%
   group_by(county) %>%
@@ -249,8 +249,8 @@ ggplot(df_county,
       "Source: Simulated California infectious disease surveillance data") +
   theme_classic() +
   theme(axis.text.x = element_text(angle = 50, hjust = 1),
-        plot.title = element_text(size = 12),
-        plot.subtitle = element_text(size = 11))
+        plot.title = element_text(size = 14),
+        plot.subtitle = element_text(size = 12))
 ```
 
 ### 3.2 Infection rate by age group and sex
@@ -296,7 +296,7 @@ ggplot(df_age_sex, aes(x = age_cat, y = infection_rate, fill = sex)) +
 
 The highest infection rate was in American Indian or Alaska Native people (13,988.0), followed by White people (12,844.7) and Black people (12,291.8). Although American Indian or Alaska Native people had a small population (158,672), they had the highest infection rate.
 
-```{r, fig.width = 12, fig.height = 4, echo=FALSE}
+```{r, fig.width = 12, fig.height = 5, echo=FALSE}
 df_race <- aggregated_df %>%
   filter(population > 0) %>%
   group_by(race_ethnicity) %>%
@@ -325,13 +325,13 @@ df_race %>% arrange(desc(infection_rate)) %>%
   footnote(general = "Infection rate per 100,000 population")
 
 plot_r <- ggplot(df_race, aes(x = reorder(race_ethnicity, infection_rate), y = infection_rate)) +
-  geom_col(fill = "#87CEFF", color = "white") +
+  geom_col(fill = "#4876FF", color = "white") +
   labs(x = "Race/Ethnicity", y = "Infection Rate") +
   coord_flip() +
   theme_classic()
 
 plot_p <- ggplot(df_race, aes(x = reorder(race_ethnicity, infection_rate), y = population)) +
-  geom_col(fill = "#4F94CD", color = "white") +
+  geom_col(fill = "#27408B", color = "white") +
   labs(x = " ", y = "Population",) +
   coord_flip() +
   theme_classic() +
@@ -342,8 +342,8 @@ plot_r + plot_p +
     title = "Figure 3. Infection Rate and Population by Race/Ethnicity",
     subtitle = "California, 2023",
     caption = "Source: Simulated California infectious disease surveillance data",
-    theme = theme(plot.title = element_text(size = 12),
-                  plot.subtitle = element_text(size = 11)))
+    theme = theme(plot.title = element_text(size = 14),
+                  plot.subtitle = element_text(size = 12)))
 
 ```
 
