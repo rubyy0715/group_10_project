@@ -1,6 +1,6 @@
 ---
 title: 'Project Milestone #5'
-author: "Group 10: Ruby Yun, Jackie Zintel"
+author: "Ruby Yun, Jackie Zintel"
 output: html_document
 date: "2026-12-03"
 ---
@@ -12,6 +12,7 @@ library(janitor)
 library(gt)
 library(knitr)
 library(kableExtra)
+library(patchwork)
 ```
 
 # 1. Problem Statement
@@ -20,22 +21,21 @@ Infectious disease outbreaks pose a significant threat to public health, making 
 
 Using simulated data containing infection and population data, this study aims to characterize the course of the outbreak and examine differences in infection rates across California counties and demographic groups. Specifically, we will calculate infection rates per 100,000 population to account for differences in population size and facilitate comparisons across groups.
 
-Research Question: How did infection rates during the outbreak vary by county, age, sex, and race/ethnicity across California?
+**Research Question: How did infection rates during the outbreak vary by county, age, sex, and race/ethnicity across California?**
 
 Null Hypothesis (H₀): Infection rates during the outbreak do not differ by county, age, sex, or race/ethnicity across California.
-
 Alternative Hypothesis (Hₐ): Infection rates during the outbreak differ across at least one geographic or demographic category (county, age, sex, or race/ethnicity).
 
 The findings from this analysis will help identify geographic areas and demographic populations experiencing a disproportionate burden of infection and inform recommendations for the California Department of Public Health regarding disease surveillance, targeted prevention strategies, and resource allocation.
 
 # 2. Methods
 
-## 2.1 Data sources
+### 2.1 Data sources
 
 | Data source | File | Years / dates | Description. |
 |-------------|------|---------------|--------------|
-| Simulated morbidity, California | `sim_novelid_CA.csv` | 05-29-2023 to 12-25-2023| Weekly data about cases and case severity by demographic and geographic categories categories for California counties 
-| Simulated morbidity, Los Angeles County | `sim_novelid_LACounty.csv` | 05-29-2023 to 12-25-2023 | Population data by similar demographic and geographic categories for Los Angeles county. 
+| Simulated morbidity, California | `sim_novelid_CA.csv` | 05-29-2023 to 12-25-2023| Weekly data about cases and case severity by demographic and geographic categories for California counties 
+| Simulated morbidity, Los Angeles County | `sim_novelid_LACounty.csv` | 05-29-2023 to 12-25-2023 | Weekly data about cases and case severity by demographic and geographic categories for Los Angeles county. 
 | Population estimates, California Department of Finance | `ca_pop_2023.csv` | 2023 | Population estimates data by demographic category and county for 2023.  
 
 ```{r, include=FALSE}
@@ -51,7 +51,7 @@ sim_ca <- sim_ca %>% clean_names()
 sim_la <- sim_la %>% clean_names()
 ```
 
-## 2.2 Variables and data types
+### 2.2 Variables and data types
 
 ```{r, include=FALSE}
 # Identify all the variables in each dataset
@@ -62,7 +62,7 @@ sapply(sim_la, class)
 
 We selected seven variables for analysis: county, age_cat, sex, race_ethnicity, new_infections, population, and dt_diagnosis. County, age category, sex, race/ethnicity, and dt_diagnosis were treated as categorical variables, and population and new infections as numeric variables.
 
-## 2.3 Cleaning and creating new variables
+### 2.3 Cleaning and creating new variables
 
 We renamed variables to a common set across datasets and recoded race/ethnicity into seven common categories. We removed “ County” from county names, combined ages 0–4, 5–11, and 12–17 into a single 0–17 group, and converted diagnosis dates to a common date format. We then combined the California and Los Angeles morbidity datasets into one dataset and joined the 2023 population estimates to this dataset by county, age category, sex, and race/ethnicity.
 
@@ -156,7 +156,7 @@ combined_df <- sim_combined %>%
 str(combined_df)
 ```
 
-## 2.4 Analytic methods
+### 2.4 Analytic methods
 
 We selected seven variables for analysis: county, age_cat, sex, race_ethnicity, new_infections, population, and dt_diagnosis. There were no missing values, no negative values for new infections, and 1,426 rows with a population of 0, corresponding to 46 unique strata. We created a diagnosis month variable from dt_diagnosis, grouped the data by county, age category, sex, and race/ethnicity, and calculated the infection rate as total infections divided by population, multiplied by 100,000. Groups with a population of 0 were assigned a missing rate and excluded from the graphs and rate calculations. This is an ecological analysis: infection rates were calculated for groups, not for individuals, so group-level rates cannot be interpreted as individual risk.
 
@@ -209,93 +209,99 @@ head(aggregated_df)
 
 # 3. Results
 
-<!-- "One print quality table as requested in scenario" and "One print quality plot or chart as requested in scenario". 
-Exemplar style : number everything consistently and refer to it in the text — Table 1, Chart 1, Chart 2 — with a table title above and a "Data Source: …" line below. The tables currently have column names only, no table title / caption / source line, and the graphs have titles but no Figure/Table numbers.
-Add: Figure 1 / Table 1 / Figure 2 … in order, and a 1–2 sentence factual summary under each one in Results (peak month, highest county/age/ race group, with the actual numbers — no interpretation here, that belongs in Discussion). --> -Ruby
+### 3.1 Infection rate by county
 
-## 3.1 Infection rate by county
+Figure 1 shows infection rates by county, and Table 1 lists the top 5 counties. Rates were calculated per 100,000 population. The highest infection rate was in Imperial County (43,767.2), followed by Inyo County (26,885.9) and Kern County (24,193.1).
 
-```{r, fig.width = 10, fig.height = 4}
+```{r, fig.width = 12, fig.height = 4, echo=FALSE}
 df_county <- aggregated_df %>%
   filter(population > 0) %>%
   group_by(county) %>%
   summarize(total_infections = sum(total_infections),
             population = sum(population),
             .groups = "drop") %>%
-  mutate(
-    infection_rate = round
-    (total_infections/population * 100000, 1)
-         )
+  mutate(infection_rate = round(total_infections/population * 100000, 1))
+
+df_county %>% arrange(desc(infection_rate)) %>% head(10) %>%
+  kable(
+  caption = "Table 1. Top 10 counties by infection rate",
+  col.names = c("County", "Total Infections",
+                "Population", "Infection Rate")) %>%
+  kable_styling(bootstrap_options = "condensed",
+                full_width = TRUE,
+                position = "center") %>%
+  footnote(general = "Infection rate per 100,000 population")
 
 ggplot(df_county,
-       aes(x = reorder(county, infection_rate), y = infection_rate)) +
-  geom_col(fill = "steelblue", color = "white") +
-  labs(title = "Infection rate by County",
+       aes(x = reorder(county, infection_rate),
+           y = infection_rate,
+           fill = infection_rate)) +
+  geom_col() +
+  scale_fill_gradient(low = "#C6E2FF",
+                      high = "#08306B",
+                      name = "Infection Rate") +
+  labs(title = "Figure 1. Infection rate by County",
        subtitle = "California, 2023",
        x = "County",
        y = "Infections per 100,000 Population",
        caption = 
       "Source: Simulated California infectious disease surveillance data") +
-  theme_minimal() +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1),
-        plot.title = element_text(hjust = 0.5, size = 12, face = "bold"),
-        plot.subtitle = element_text(hjust = 0.5, size = 11),
-        plot.caption = element_text(size = 8, hjust = 1))
+  theme_classic() +
+  theme(axis.text.x = element_text(angle = 50, hjust = 1),
+        plot.title = element_text(size = 12),
+        plot.subtitle = element_text(size = 11))
 ```
 
-## 3.2 Infection rate by age group and sex
+### 3.2 Infection rate by age group and sex
 
-```{r, fig.height = 4}
+The highest infection rates were in those aged 65+ (males: 19,370.1; females: 18,892.1), followed by those aged 18-49 (males: 14,859.9; females: 13,984.4).
+
+```{r, fig.height = 4, echo=FALSE}
 df_age_sex <- aggregated_df %>%
   filter(population > 0) %>%
   group_by(age_cat, sex) %>%
   summarize(total_infections = sum(total_infections),
             population = sum(population),
             .groups = "drop") %>%
-  mutate(
-    infection_rate = round(total_infections/population * 100000, 1),
-    sex = str_to_title(sex)
-         )
+  mutate(infection_rate = round(total_infections/population * 100000, 1),
+         sex = str_to_title(sex))
 
-df_age_sex %>%  kable(
-  col.names = c("Age Category", "Total Infections", "Sex",
-                "Population", "Infection Rate")) %>%
-  kable_styling(bootstrap_options = "striped",
-                full_width = FALSE,
-                position = "center")
+df_age_sex %>% select(age_cat, sex, infection_rate) %>%
+  pivot_wider(names_from = sex, values_from = infection_rate) %>%
+  kable(
+    caption = "Table 2. Infection rate by age group and sex",
+    col.names = c("Age Category", "Female", "Male")) %>%
+  kable_styling(bootstrap_options = "condensed",
+                full_width = TRUE,
+                position = "center") %>%
+  footnote(general = "Infection rate per 100,000 population")
 
-ggplot(df_age_sex,
-       aes(x = reorder(age_cat, infection_rate),
-           y = infection_rate,
-           fill = sex)) +
+ggplot(df_age_sex, aes(x = age_cat, y = infection_rate, fill = sex)) +
   geom_col(position = "dodge") +
-  scale_fill_brewer(palette = "Pastel1",
-                    labels = c("Female", "Male")) +
-  labs(
-    title = "Infection Rate by Age Group and Sex",
-    subtitle = "California, 2023",
-    x = "Age Group",
-    y = "Infections per 100,000 Populations",
-    caption = 
-    "Source: Simulated California infectious disease surveillance data"
-  ) +
-  theme_minimal() +
-  theme(plot.title = element_text(hjust = 0.5, size = 12, face = "bold"),
-        plot.subtitle = element_text(hjust = 0.5, size = 11),
-        plot.caption = element_text(size = 8, hjust = 1))
+  scale_fill_manual(values = c("#FFC1C1","#C6E2FF")) +
+  labs(title = "Figure 2. Infection Rate by Age Group and Sex",
+       subtitle = "California, 2023",
+       x = "Age Group",
+       y = "Infections per 100,000 Populations",
+       caption = 
+         "Source: Simulated California infectious disease surveillance data"
+       ) +
+  theme_classic() +
+  theme(plot.title = element_text(size = 12),
+        plot.subtitle = element_text(size = 11))
 ```
 
-## 3.3 Infection rate by race/ethnicity
+### 3.3 Infection rate by race/ethnicity
 
-```{r, fig.height = 4}
+The highest infection rate was in American Indian or Alaska Native people (13,988.0), followed by White people (12,844.7) and Black people (12,291.8). Although American Indian or Alaska Native people had a small population (158,672), they had the highest infection rate.
+
+```{r, fig.width = 12, fig.height = 4, echo=FALSE}
 df_race <- aggregated_df %>%
   filter(population > 0) %>%
   group_by(race_ethnicity) %>%
-  summarize(
-    total_infections = sum(total_infections),
-    population = sum(population),
-    .groups = "drop"
-  ) %>%
+  summarize(total_infections = sum(total_infections),
+            population = sum(population),
+            .groups = "drop") %>%
   mutate(
     infection_rate = round(total_infections / population * 100000, 1),
     race_ethnicity = case_when(
@@ -305,134 +311,98 @@ df_race <- aggregated_df %>%
       race_ethnicity == "Asian NH" ~ "Asian",
       race_ethnicity == "NHPI NH" ~ "Native Hawaiian or Pacific Islander",
       race_ethnicity == "MR NH" ~ "Multiracial",
-      race_ethnicity == "Hispanic" ~ "Hispanic")
-  )
+      race_ethnicity == "Hispanic" ~ "Hispanic"))
 
-df_race %>% kable(
+df_race %>% arrange(desc(infection_rate)) %>%
+  kable(
+  caption = "Table 3. Infection rate by race/ethnicity",
   col.names = c("Race/Ethnicity", "Total Infections",
                 "Population", "Infection Rate")) %>%
-  kable_styling(bootstrap_options = "striped",
-                full_width = FALSE,
-                position = "center")
+  kable_styling(bootstrap_options = "condensed",
+                full_width = TRUE,
+                position = "center") %>%
+  footnote(general = "Infection rate per 100,000 population")
 
-ggplot(df_race,
-       aes(x = reorder(race_ethnicity, infection_rate),
-           y = infection_rate)) +
-  geom_col(fill = "steelblue", color = "white") +
-  labs(
-    title = "Infection Rate by Race/Ethnicity",
-    subtitle = "California, 2023",
-    x = "Race/Ethnicity",
-    y = "Infections per 100,000 Population",
-    caption = 
-   "Source: Simulated California infectious disease surveillance data"
-  ) +
+plot_r <- ggplot(df_race, aes(x = reorder(race_ethnicity, infection_rate), y = infection_rate)) +
+  geom_col(fill = "#C1CDCD", color = "white") +
+  labs(x = "Race/Ethnicity", y = "Infection Rate") +
   coord_flip() +
-  theme_minimal() +
-  theme(plot.title = element_text(hjust = 0.5, size = 12, face = "bold"),
-        plot.subtitle = element_text(hjust = 0.5, size = 11),
-        plot.caption = element_text(size = 8, hjust = 1))
+  theme_classic()
+
+plot_p <- ggplot(df_race, aes(x = reorder(race_ethnicity, infection_rate), y = population)) +
+  geom_col(fill = "#838B8B", color = "white") +
+  labs(x = " ", y = "Population",) +
+  coord_flip() +
+  theme_classic() +
+  theme(axis.text.y = element_blank())
+
+plot_r + plot_p +
+  plot_annotation(
+    title = "Figure 3. Infection Rate and Population by Race/Ethnicity",
+    subtitle = "California, 2023",
+    caption = "Source: Simulated California infectious disease surveillance data",
+    theme = theme(plot.title = element_text(size = 12),
+                  plot.subtitle = element_text(size = 11)))
+
 ```
 
 # 4. Discussion
 
-<!-- Word-count note: a total of 1,000-word maximum -->
+The outbreak was not evenly distributed across California. County-level rates showed clear geographic differences. Imperial, Inyo, and Kern counties had the highest rates, although Imperial and Inyo have relatively small populations. This shows why population-adjusted rates matter, because a small county can have a high rate with fewer total cases.
 
-The bar graph shows that monthly new infections increased steadily from May through September, reaching their peak in September before declining in October and November. This pattern suggests that the outbreak intensified throughout the summer months and began to subside in the fall.
+By age and sex, males had slightly higher rates than females in every age group. The highest rates were in those aged 65+, followed by those aged 18-49. Rates in the 50-64 group were lower than in the 18-49 group, so the pattern was not a steady increase with age. This may reflect greater vulnerability in older adults and more frequent social and workplace contact in those aged 18-49.
 
-County-level infection rates revealed geographic differences in disease burden across Califronia. Imperial, Inyo, Kern, and Tulare counties had some of the highest infection rates per 100,000 residents. This highlights the importance of using population-adjusted infection rates rather than absolute case counts when comparing disease burden across counties, as counties with smaller populations may have relatively high infection rates despite having fewer total cases.
+By race/ethnicity, American Indian or Alaska Native people had the highest rate, followed by White and Black people, while Multiracial people had the lowest rate. However, American Indian or Alaska Native people had a small population (158,672), so this high rate should be interpreted with caution.
 
-The bar graph shows consistent demographic patterns in infection rates. Males experienced slightly higher infection rates than females across age categories. Additionally, infection rates increased progressively with age, with older age groups generally experiencing higher rates than younger groups. This suggests that older populations experienced a greater burden of infection during the simulated outbreak, regardless of sex.
+County-level infection rates revealed geographic differences in disease burden across California. Imperial, Inyo, and Kern counties had some of the highest infection rates per 100,000 residents. This highlights the importance of using population-adjusted infection rates rather than absolute case counts when comparing disease burden across counties, as counties with smaller populations may have relatively high infection rates despite having fewer total cases.
 
-The bar graph shows differences in infection rates across racial and ethnic groups in California. American Indian or Alaska Native populations had the highest infection rates, followed by White and Black populations, while multiracial populations had the lowest rates. These findings highlight differences in disease burden across racial and ethnic groups.
+There are several limitations. This analysis used simulated data, so the results do not describe a real outbreak. Rates were calculated for groups, not for individuals, so they cannot be interpreted as individual risk. Other factors that were not examined here, such as testing, population density, and access to care, may also explain some of the differences. Further investigation should examine these factors and use individual-level data where possible.
 
-The four tables and graphs illustrate how the simulated infectious disease outbreak varied over time, geographically, and across demographic groups in California.
 
-Monthly new infections increased steadily from May through September, reaching their peak in September before declining in October and November. This pattern suggests that the outbreak intensified throughout the summer months before beginning to subside in the fall.
+### Appendix A. Data dictionary
 
-County-level infection rates revealed geographic differences in disease burden. Imperial, Inyo, Kern, and Tulare counties had some of the highest infection rates per 100,000 residents. These counties generally have smaller populations than California's largest metropolitan counties, highlighting the importance of using population-adjusted infection rates rather than absolute case counts when comparing disease burden across geographic areas.
-
-Infection rates by age group and sex showed consistent demographic patterns. Males experienced slightly higher infection rates than females across every age category. Additionally, infection rates increased progressively with age, with each successive age group experiencing a higher rate than the preceding group. This suggests that older populations experienced a greater burden of infection during the simulated outbreak, regardless of sex.
-
-Together, these findings demonstrate that the simulated outbreak was not evenly distributed across California's population. While the monthly trends show when infections were most prevalent, the county and demographic analyses identify which populations experienced the highest infection rates.
-
-This is an ecological analysis: infection rates were calculated for groups defined by county, age, sex, and race/ethnicity, not for individuals, so group-level rates cannot be interpreted as individual risk.
-
-<!-- from exemplar - Discussion currently has no Limitations / other factors / next-steps paragraph, and the last "Relationships" block repeats the monthly, county and age/sex findings already stated above it — the exemplar does not repeat Results in Discussion. Add a short paragraph in this style: what else could explain the pattern (e.g. testing/reporting differences, population density, other demographic factors not in the data), that this is simulated data, that zero-population strata were excluded, and what further investigation would help. --> --Jackie
-
-# Appendix A. Data dictionary and descriptive statistics -- Ruby
-
-1) Demographic information (county, age category, sex, race/ethnicity)
+**Demographic information and descriptive statistics**
 
 ```{r, echo=FALSE}
 data_dictionary <- tibble(
   Variable_Name = c(
-    "county", "age_cat",
-    "sex", "race_ethnicity",
-    "new_infections", "population",
-    "diagnosis_month"
+    "county", "age_cat", "sex", "race_ethnicity", "new_infections",
+    "population", "infection_rate", "diagnosis_month"
   ),
   Data_Type = c(
-    "Character", "Character", "Character",
-    "Character", "Integer", "Integer",
-    "Ordered factor"
+    "Character", "Character", "Character", "Character",
+    "Integer", "Integer", "Numeric", "Ordered factor"
   ),
   Description = c(
     "California county where infections were reported",
-    "Age category of the population (0-17, 18-49, 50-64, 65+)",
-    "Sex of the population (Female or Male)",
+    "Age category of the population",
+    "Sex of the population",
     "Race and ethnicity classification as defined by the CA Dept of Finance",
     "Number of new infection cases",
-    "Population size for each demographic group
-    (CA Dept of Finance 2023 population estimates, all ages)",
+    "Population size for each demographic group",
+    "Number of new infection cases per 100,000 population",
     "Month when infections were diagnosed"
   ),
-  Constraints = c(
-    "Valid California county name",
-    "Standardized age categories",
+  Details = c(
+    "58 counties",
+    "0-17, 18-49, 50-64, 65+",
     "Female or Male",
-    "Standardized race/ethnicity categories",
-    "Non-negative integer",
-    "Positive integer",
-    "May through December in chronological order")
-)
+    "7 Categories: White, Black, American Indian or Alaska Native, Asian,
+    Native Hawaiian or Pacific Islander, Multiracial, Hispanic",
+    "Mean: 45.19, Median: 1.0",
+    "CA Dept of Finance 2023 population estimates, all ages",
+    "Mean: 12,564, Median: 9,246",
+    "May through December"
+  ))
 
 data_dictionary %>% kable(
   caption = "Table A1. Data dictionary",
-  col.names = c("Variable Name", "Data Type",
-                "Description", "Constraints")) %>%
-  kable_styling(bootstrap_options = "striped",
-                full_width = FALSE,
+  col.names = c("Variable Name", "Data Type", "Description", "Details")) %>%
+  kable_styling(bootstrap_options = "condensed",
+                full_width = TRUE,
                 position = "center")
 ```
 
-2) Descriptive statistics (new infections, population)
-
-```{r, echo=FALSE}
-descriptive_stat <- selected_df %>%
-  summarize(
-    number_of_counties = n_distinct(county),
-    number_of_age_categories = n_distinct(age_cat),
-    number_of_race_ethnicity_categories = n_distinct(race_ethnicity),
-    mean_infections = mean(new_infections, na.rm = TRUE),
-    median_infections = median(new_infections, na.rm = TRUE),
-    max_infections = max(new_infections, na.rm = TRUE),
-    mean_population = mean(population, na.rm = TRUE),
-    median_population = median(population, na.rm = TRUE),
-    max_population = max(population, na.rm = TRUE)
-  ) %>%
-  pivot_longer(cols = everything(),
-               names_to = "Variables and Statistics",
-               values_to = "value") %>%
-  mutate(value = round(value, 0))
-
-descriptive_stat %>% kable(
-  caption = "Table A2. Descriptive statistics",
-  col.names = c("Variables and Statistics", "Value")) %>%
-  kable_styling(bootstrap_options = "striped",
-                full_width = FALSE,
-                position = "center")
-```
 
 
 
