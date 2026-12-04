@@ -221,9 +221,9 @@ df_county <- aggregated_df %>%
             .groups = "drop") %>%
   mutate(infection_rate = round(total_infections/population * 100000, 1))
 
-df_county %>% arrange(desc(infection_rate)) %>% head(10) %>%
+df_county %>% arrange(desc(infection_rate)) %>% head(5) %>%
   kable(
-  caption = "Table 1. Top 10 counties by infection rate",
+  caption = "Table 1. Top 5 counties by infection rate",
   col.names = c("County", "Total Infections",
                 "Population", "Infection Rate")) %>%
   kable_styling(bootstrap_options = "condensed",
