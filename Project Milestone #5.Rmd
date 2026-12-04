@@ -19,20 +19,20 @@ library(patchwork)
 
 Infectious disease outbreaks pose a significant threat to public health, making it essential for epidemiologists to closely monitor disease transmission and identify populations at increased risk of infection. Understanding how a novel infectious respiratory disease spreads across geographic and demographic populations in California is critical for informing targeted public health interventions and ensuring the equitable allocation of resources.
 
-Using simulated data containing infection and population data, this study aims to characterize the course of the outbreak and examine differences in infection rates across California counties and demographic groups. Specifically, we will calculate infection rates per 100,000 population to account for differences in population size and facilitate comparisons across groups.
+Using simulated data, this study aims to examine differences in infection rates across California counties and demographic groups. Specifically, we will calculate infection rates per 100,000 population to account for differences in population size and facilitate comparisons across groups.
 
 **Research Question: How did infection rates during the outbreak vary by county, age, sex, and race/ethnicity across California?**
 
 Null Hypothesis (H₀): Infection rates during the outbreak do not differ by county, age, sex, or race/ethnicity across California.
+
 Alternative Hypothesis (Hₐ): Infection rates during the outbreak differ across at least one geographic or demographic category (county, age, sex, or race/ethnicity).
 
-The findings from this analysis will help identify geographic areas and demographic populations experiencing a disproportionate burden of infection and inform recommendations for the California Department of Public Health regarding disease surveillance, targeted prevention strategies, and resource allocation.
 
 # 2. Methods
 
 ### 2.1 Data sources
 
-| Data source | File | Years / dates | Description. |
+| Data source | File | Years / dates | Description |
 |-------------|------|---------------|--------------|
 | Simulated morbidity, California | `sim_novelid_CA.csv` | 05-29-2023 to 12-25-2023| Weekly data about cases and case severity by demographic and geographic categories for California counties 
 | Simulated morbidity, Los Angeles County | `sim_novelid_LACounty.csv` | 05-29-2023 to 12-25-2023 | Weekly data about cases and case severity by demographic and geographic categories for Los Angeles county. 
@@ -158,7 +158,7 @@ str(combined_df)
 
 ### 2.4 Analytic methods
 
-We selected seven variables for analysis: county, age_cat, sex, race_ethnicity, new_infections, population, and dt_diagnosis. There were no missing values, no negative values for new infections, and 1,426 rows with a population of 0, corresponding to 46 unique strata. We created a diagnosis month variable from dt_diagnosis, grouped the data by county, age category, sex, and race/ethnicity, and calculated the infection rate as total infections divided by population, multiplied by 100,000. Groups with a population of 0 were assigned a missing rate and excluded from the graphs and rate calculations. This is an ecological analysis: infection rates were calculated for groups, not for individuals, so group-level rates cannot be interpreted as individual risk.
+There were no missing values, no negative values for new infections, and 1,426 rows with a population of 0, corresponding to 46 unique strata. We created a diagnosis month variable from dt_diagnosis, grouped the data by county, age category, sex, and race/ethnicity, and calculated the infection rate as total infections divided by population, multiplied by 100,000. Groups with a population of 0 were assigned a missing rate and excluded from the graphs and rate calculations only. This is an ecological analysis: infection rates were calculated for groups, not for individuals, so group-level rates cannot be interpreted as individual risk.
 
 ```{r select relevant information, include=FALSE}
 selected_df <- combined_df %>%
@@ -206,6 +206,7 @@ aggregated_df <- selected_df %>%
 
 head(aggregated_df)
 ```
+
 
 # 3. Results
 
@@ -324,13 +325,13 @@ df_race %>% arrange(desc(infection_rate)) %>%
   footnote(general = "Infection rate per 100,000 population")
 
 plot_r <- ggplot(df_race, aes(x = reorder(race_ethnicity, infection_rate), y = infection_rate)) +
-  geom_col(fill = "#C1CDCD", color = "white") +
+  geom_col(fill = "#87CEFF", color = "white") +
   labs(x = "Race/Ethnicity", y = "Infection Rate") +
   coord_flip() +
   theme_classic()
 
 plot_p <- ggplot(df_race, aes(x = reorder(race_ethnicity, infection_rate), y = population)) +
-  geom_col(fill = "#838B8B", color = "white") +
+  geom_col(fill = "#4F94CD", color = "white") +
   labs(x = " ", y = "Population",) +
   coord_flip() +
   theme_classic() +
@@ -345,6 +346,7 @@ plot_r + plot_p +
                   plot.subtitle = element_text(size = 11)))
 
 ```
+
 
 # 4. Discussion
 
@@ -377,7 +379,8 @@ data_dictionary <- tibble(
     "California county where infections were reported",
     "Age category of the population",
     "Sex of the population",
-    "Race and ethnicity classification as defined by the CA Dept of Finance",
+    "Race and ethnicity classification
+    as defined by the California Deptartment of Finance",
     "Number of new infection cases",
     "Population size for each demographic group",
     "Number of new infection cases per 100,000 population",
@@ -390,7 +393,7 @@ data_dictionary <- tibble(
     "7 Categories: White, Black, American Indian or Alaska Native, Asian,
     Native Hawaiian or Pacific Islander, Multiracial, Hispanic",
     "Mean: 45.19, Median: 1.0",
-    "CA Dept of Finance 2023 population estimates, all ages",
+    "California Dept of Finance 2023 population estimates, all ages",
     "Mean: 12,564, Median: 9,246",
     "May through December"
   ))
