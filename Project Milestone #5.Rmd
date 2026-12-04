@@ -64,7 +64,7 @@ We selected seven variables for analysis: county, age_cat, sex, race_ethnicity, 
 
 ### 2.3 Cleaning and creating new variables
 
-We renamed variables to a common set across datasets and recoded race/ethnicity into seven common categories. We removed “ County” from county names, combined ages 0–4, 5–11, and 12–17 into a single 0–17 group, and converted diagnosis dates to a common date format. We then combined the California and Los Angeles morbidity datasets into one dataset and joined the 2023 population estimates to this dataset by county, age category, sex, and race/ethnicity.
+We renamed variables to a common set across datasets and recoded race/ethnicity into seven common categories. We removed " County" from county names and converted diagnosis dates to a common date format in morbidity datasets. We then combined the California and Los Angeles morbidity datasets into one dataset. In the population estimates dataset, we combined ages 0–4, 5–11, and 12–17 into a single 0–17 group, and population estimates were summed by county, age category, sex, and race/ethnicity before joining them to the morbidity data. Finally, we joined the 2023 population estimates to the combined morbidity dataset by county, age category, sex, and race/ethnicity.
 
 ```{r rename columns, include=FALSE}
 ca_pop <- ca_pop %>% rename(race_ethnicity = race7)
@@ -212,8 +212,6 @@ head(aggregated_df)
 
 ### 3.1 Infection rate by county
 
-Figure 1 shows infection rates by county, and Table 1 lists the top 5 counties. Rates were calculated per 100,000 population. The highest infection rate was in Imperial County (43,767.2), followed by Inyo County (26,885.9) and Kern County (24,193.1).
-
 ```{r, fig.width = 12, fig.height = 5, echo=FALSE}
 df_county <- aggregated_df %>%
   filter(population > 0) %>%
@@ -253,9 +251,9 @@ ggplot(df_county,
         plot.subtitle = element_text(size = 12))
 ```
 
-### 3.2 Infection rate by age group and sex
+Figure 1 shows infection rates by county, and Table 1 lists the top 5 counties. Rates were calculated per 100,000 population. The highest infection rate was in Imperial County (43,767.2), followed by Inyo County (26,885.9) and Kern County (24,193.1).
 
-The highest infection rates were in those aged 65+ (males: 19,370.1; females: 18,892.1), followed by those aged 18-49 (males: 14,859.9; females: 13,984.4).
+### 3.2 Infection rate by age group and sex
 
 ```{r, fig.height = 4, echo=FALSE}
 df_age_sex <- aggregated_df %>%
@@ -292,9 +290,9 @@ ggplot(df_age_sex, aes(x = age_cat, y = infection_rate, fill = sex)) +
         plot.subtitle = element_text(size = 11))
 ```
 
-### 3.3 Infection rate by race/ethnicity
+The highest infection rates were in those aged 65+ (males: 19,370.1; females: 18,892.1), followed by those aged 18-49 (males: 14,859.9; females: 13,984.4).
 
-The highest infection rate was in American Indian or Alaska Native people (13,988.0), followed by White people (12,844.7) and Black people (12,291.8). Although American Indian or Alaska Native people had a small population (158,672), they had the highest infection rate.
+### 3.3 Infection rate by race/ethnicity
 
 ```{r, fig.width = 12, fig.height = 5, echo=FALSE}
 df_race <- aggregated_df %>%
@@ -347,16 +345,16 @@ plot_r + plot_p +
 
 ```
 
+The highest infection rate was in American Indian or Alaska Native people (13,988.0), followed by White people (12,844.7) and Black people (12,291.8). Although American Indian or Alaska Native people had a small population (158,672), they had the highest infection rate.
+
 
 # 4. Discussion
 
-The outbreak was not evenly distributed across California. County-level rates showed clear geographic differences. Imperial, Inyo, and Kern counties had the highest rates, although Imperial and Inyo have relatively small populations. This shows why population-adjusted rates matter, because a small county can have a high rate with fewer total cases.
+The outbreak was not evenly distributed across California. County-level infection rates showed clear geographic differences in disease burden across California. Imperial, Inyo, and Kern counties had the highest infection rates, although Imperial and Inyo have relatively small populations. This highlights the importance of using population-adjusted rates rather than absolute case counts when comparing disease burden across counties, because a small county can have a high rate with fewer total cases.
 
 By age and sex, males had slightly higher rates than females in every age group. The highest rates were in those aged 65+, followed by those aged 18-49. Rates in the 50-64 group were lower than in the 18-49 group, so the pattern was not a steady increase with age. This may reflect greater vulnerability in older adults and more frequent social and workplace contact in those aged 18-49.
 
 By race/ethnicity, American Indian or Alaska Native people had the highest rate, followed by White and Black people, while Multiracial people had the lowest rate. However, American Indian or Alaska Native people had a small population (158,672), so this high rate should be interpreted with caution.
-
-County-level infection rates revealed geographic differences in disease burden across California. Imperial, Inyo, and Kern counties had some of the highest infection rates per 100,000 residents. This highlights the importance of using population-adjusted infection rates rather than absolute case counts when comparing disease burden across counties, as counties with smaller populations may have relatively high infection rates despite having fewer total cases.
 
 There are several limitations. This analysis used simulated data, so the results do not describe a real outbreak. Rates were calculated for groups, not for individuals, so they cannot be interpreted as individual risk. Other factors that were not examined here, such as testing, population density, and access to care, may also explain some of the differences. Further investigation should examine these factors and use individual-level data where possible.
 
