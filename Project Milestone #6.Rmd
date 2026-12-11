@@ -1,8 +1,8 @@
 ---
-title: 'Project Milestone #6'
+title: 'Final Project: Infection Rates During a Simulated Infectious Disease Outbreak in California, 2023'
 author: "Ruby Yun, Jackie Zintel"
 output: html_document
-date: "2026-12-09"
+date: "2026-12-10"
 ---
 
 ```{r setup, include=FALSE}
@@ -243,7 +243,7 @@ ggplot(df_county,
   labs(title = "Figure 1. Infection rate by County in California",
        subtitle = "Simulated novel infectious respiratory disease (May 29-December 25, 2023)",
        x = "County",
-       y = "Infections per 100,000 Population",
+       y = "Infection rate per 100,000 population",
        caption = 
       "Source: Simulated California infectious disease surveillance data") +
   theme_classic() +
@@ -285,7 +285,7 @@ ggplot(df_age_sex, aes(x = age_cat, y = infection_rate, fill = sex)) +
     subtitle =
       "Simulated novel infectious respiratory disease (May 29-December 25, 2023)",
     x = "Age Group",
-    y = "Infections per 100,000 Populations",
+    y = "Infection rate per 100,000 population",
     caption =
       "Source: Simulated California infectious disease surveillance data"
        ) +
@@ -359,7 +359,7 @@ plot_r + plot_p +
 
 ```
 
-The highest infection rate was in American Indian or Alaska Native people (13,988.0), followed by White people (12,844.7) and Black people (12,291.8). Although American Indian or Alaska Native people had a small population (158,672), they had the highest infection rate.
+The highest infection rate was in American Indian or Alaska Native people (13,988.0), followed by White, non-Hispanic people (12,844.7) and Black, non-Hispanic people (12,291.8). Although American Indian or Alaska Native people had a small population (158,672), they had the highest infection rate.
 
 
 # 4. Discussion
