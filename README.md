@@ -3,7 +3,9 @@
 Infection rates per 100,000 population during a simulated novel infectious respiratory disease outbreak in California (May 29–December 25, 2023), compared by county, age, sex, and race/ethnicity.
 
 **Authors:** Ruby Yun and Jackie Zintel
+
 **Course project:** R for Public Health, UC Berkeley - Final Project
+
 **Tools:** R, R Markdown, tidyverse, ggplot2
 
 **Report:** [Read the full report on RPubs](https://rpubs.com/ruby_yun/1482088)
