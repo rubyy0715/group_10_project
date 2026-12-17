@@ -35,11 +35,19 @@ Seven variables were used: county, age category, sex, race/ethnicity, new infect
 
 ## Results
 
-Results are reported by county, by age group and sex, and by race/ethnicity (Table 1 / Figure 1 = county, Figure 2 = age and sex, Figure 3 = race/ethnicity).
+Results are reported by county, by age group and sex, and by race/ethnicity
 
 - **County:** Imperial County had the highest infection rate (43,767.2 per 100,000), followed by Inyo County (26,885.9) and Kern County (24,193.1).
+
+  ![Table 1 / Figure 1](final_1.png)
+
 - **Age and sex:** Rates were highest in people aged 65+ (males: 19,370.1; females: 18,892.1), followed by people aged 18–49. Males had higher rates than females in every age group.
+
+  ![Figure 2](final_2.png)
+  
 - **Race/ethnicity:** American Indian or Alaska Native had the highest rate (13,988.0 per 100,000), followed by White, non-Hispanic (12,844.7) and Black, non-Hispanic (12,291.8). Multiracial had the lowest rate (7,222.5). The American Indian or Alaska Native result should be interpreted with caution because of the small population.
+
+  ![Figure 3](final_3.png)
 
 ## Files
 
